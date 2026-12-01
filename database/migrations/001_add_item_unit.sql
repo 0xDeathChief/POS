@@ -1,0 +1,2 @@
+ALTER TABLE items
+  ADD COLUMN unit VARCHAR(30) NOT NULL DEFAULT 'pcs' AFTER category;

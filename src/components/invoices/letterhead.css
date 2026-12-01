@@ -1,0 +1,88 @@
+
+.lh-page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.lh-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  user-select: none;
+  pointer-events: none;
+}
+
+.lh-ref,
+.lh-date {
+  position: absolute;
+  top: 13.6%;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 4.2mm;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #111;
+}
+
+.lh-ref {
+  left: 17.5%;
+}
+
+.lh-date {
+  left: 80.5%;
+}
+
+.lh-body {
+  position: absolute;
+  top: 19%;
+  left: 14%;
+  right: 6%;
+  bottom: 9%;
+  color: #111;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 4.2mm;
+  line-height: 1.6;
+}
+
+@media screen and (max-width: 800px) {
+  .lh-page {
+    zoom: 0.45;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    width: 210mm;
+    height: 297mm;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .lh-page {
+    width: 210mm;
+    height: 297mm;
+    margin: 0;
+    zoom: 1;
+    overflow: hidden;
+    box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .lh-bg {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
