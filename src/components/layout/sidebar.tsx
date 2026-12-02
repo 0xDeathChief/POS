@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -10,6 +12,7 @@ import {
   Users,
   ContactRound,
   Wrench,
+  Ruler,
   Receipt,
   BarChart3,
   CalendarCheck,
@@ -18,6 +21,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+
 import type { LucideIcon } from "lucide-react";
 
 type NavItem = {
@@ -35,6 +39,7 @@ const navItems: NavItem[] = [
   { label: "Employees", href: "/employees", icon: ContactRound },
   { label: "Attendance", href: "/attendance", icon: CalendarCheck },
   { label: "Service Jobs", href: "/service-jobs", icon: Wrench },
+  { label: "Tasks", href: "/tasks", icon: Ruler },
   { label: "Salary Management", href: "/employee-salary", icon: Wallet },
   { label: "Invoices", href: "/invoices", icon: Receipt },
   { label: "Reports", href: "/reports", icon: BarChart3 },
@@ -53,6 +58,13 @@ export default function Sidebar({
   mounted = true,
 }: SidebarProps) {
   const pathname = usePathname();
+
+  // Avoid active-link mismatch during server/client hydration.
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   return (
     <aside className={`app-sidebar ${mobileOpen ? "app-sidebar-open" : ""}`}>
@@ -84,6 +96,7 @@ export default function Sidebar({
             const Icon = item.icon;
 
             const active =
+              isMounted &&
               mounted &&
               (pathname === item.href ||
                 (item.href !== "/" && pathname.startsWith(item.href + "/")));
@@ -96,6 +109,7 @@ export default function Sidebar({
                 className={`app-nav-link ${active ? "app-nav-active" : ""}`}
               >
                 <Icon size={19} />
+
                 <span>{item.label}</span>
 
                 {active && <span className="app-nav-indicator" />}
@@ -108,6 +122,7 @@ export default function Sidebar({
       <div className="app-sidebar-footer">
         <div className="app-sidebar-status">
           <span className="app-status-dot" />
+
           <div>
             <strong>Local Workspace</strong>
             <small>AirDesk POS</small>

@@ -1,7 +1,4 @@
-
-import {
-  FileText,
-} from "lucide-react";
+import { FileText } from "lucide-react";
 
 type RecentSale = {
   invoiceNo: string;
@@ -17,21 +14,20 @@ type RecentInvoicesProps = {
 
 const money = (value: number) =>
   `৳${value.toLocaleString("en-BD", {
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
 
-export default function RecentInvoices({
-  recentSales,
-}: RecentInvoicesProps) {
+export default function RecentInvoices({ recentSales }: RecentInvoicesProps) {
   return (
-    <section className="glass-panel dashboard-panel invoices-panel">
+    <div className="dashboard-panel-content">
       <div className="panel-heading">
         <div>
           <h3>Recent invoices</h3>
           <p>Your latest sales transactions</p>
         </div>
 
-        <span className="text-link">Latest 5</span>
+        <span className="chart-legend">Latest 5</span>
       </div>
 
       {recentSales.length > 0 ? (
@@ -50,17 +46,13 @@ export default function RecentInvoices({
             <tbody>
               {recentSales.map((sale) => (
                 <tr key={sale.invoiceNo}>
-                  <td className="table-strong">
-                    {sale.invoiceNo}
-                  </td>
+                  <td className="table-strong">{sale.invoiceNo}</td>
 
                   <td>{sale.customer}</td>
 
                   <td>{sale.date}</td>
 
-                  <td className="table-amount">
-                    {money(Number(sale.total))}
-                  </td>
+                  <td className="table-amount">{money(Number(sale.total))}</td>
 
                   <td>
                     <span
@@ -76,15 +68,13 @@ export default function RecentInvoices({
         </div>
       ) : (
         <div className="table-empty">
-          <FileText size={22} />
+          <FileText size={24} />
 
           <strong>No invoices yet</strong>
 
-          <span>
-            New sales will appear here after checkout.
-          </span>
+          <span>New sales will appear here after checkout.</span>
         </div>
       )}
-    </section>
+    </div>
   );
 }

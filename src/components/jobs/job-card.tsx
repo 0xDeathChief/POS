@@ -1,14 +1,5 @@
-
-"use client";
-
 import Link from "next/link";
-import {
-  CalendarDays,
-  Eye,
-  Pencil,
-  Phone,
-  Trash2,
-} from "lucide-react";
+import { CalendarDays, Eye, Pencil, Phone, Trash2 } from "lucide-react";
 
 export type ServiceJob = {
   id: number;
@@ -47,12 +38,12 @@ const statuses = [
   "Cancelled",
 ];
 
-const statusStyle: Record<string, string> = {
-  Pending: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
-  Scheduled: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  "In Progress": "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
-  Completed: "bg-green-500/10 text-green-400 border-green-500/20",
-  Cancelled: "bg-red-500/10 text-red-400 border-red-500/20",
+const statusClass: Record<string, string> = {
+  Pending: "job-status pending",
+  Scheduled: "job-status scheduled",
+  "In Progress": "job-status in-progress",
+  Completed: "job-status completed",
+  Cancelled: "job-status cancelled",
 };
 
 const money = (value: number) =>
@@ -80,68 +71,67 @@ export default function JobCard({
   onDelete,
 }: JobCardProps) {
   return (
-    <tr className="transition hover:bg-white/[0.02]">
-      <td className="px-5 py-4">
-        <p className="font-semibold text-blue-400">{job.job_no}</p>
-        <p className="mt-1 text-xs text-gray-500">
-          {job.equipment || "No equipment specified"}
-        </p>
+    <tr className="service-job-row">
+      <td>
+        <div className="job-number-cell">
+          <span className="job-number">{job.job_no}</span>
+          <span className="job-secondary">
+            {job.equipment || "No equipment specified"}
+          </span>
+        </div>
       </td>
 
-      <td className="px-5 py-4">
-        <p className="font-medium text-white">{job.customer_name}</p>
-        <p className="mt-1 flex items-center gap-1 text-xs text-gray-400">
-          <Phone size={12} />
-          {job.customer_phone || "No phone"}
-        </p>
+      <td>
+        <div className="job-customer-cell">
+          <span className="job-customer-name">{job.customer_name}</span>
+          <span className="job-secondary job-phone">
+            <Phone size={12} />
+            {job.customer_phone || "No phone"}
+          </span>
+        </div>
       </td>
 
-      <td className="px-5 py-4">
-        <p className="text-white">{job.service_type}</p>
-        <p className="mt-1 max-w-[200px] truncate text-xs text-gray-500">
-          {job.technician || "No technician assigned"}
-        </p>
+      <td>
+        <div className="job-service-cell">
+          <span className="job-service-name">{job.service_type}</span>
+          <span className="job-secondary">
+            {job.technician || "No technician assigned"}
+          </span>
+        </div>
       </td>
 
-      <td className="px-5 py-4 text-gray-300">
-        <span className="flex items-center gap-2">
-          <CalendarDays size={14} className="text-gray-500" />
+      <td>
+        <span className="job-date">
+          <CalendarDays size={14} />
           {formatDate(job.scheduled_date)}
         </span>
       </td>
 
-      <td className="px-5 py-4 font-semibold text-white">
-        {money(Number(job.total_cost))}
+      <td>
+        <span className="job-cost">{money(Number(job.total_cost))}</span>
       </td>
 
-      <td className="px-5 py-4">
+      <td>
         <select
           value={job.status}
           disabled={updatingStatus}
           onChange={(e) => onStatusChange(job, e.target.value)}
-          className={`cursor-pointer rounded-full border px-3 py-2 text-xs font-medium outline-none disabled:cursor-wait disabled:opacity-60 ${
-            statusStyle[job.status] ||
-            "border-white/10 bg-white/5 text-gray-300"
-          }`}
+          className={statusClass[job.status] || "job-status"}
         >
           {statuses.map((status) => (
-            <option
-              key={status}
-              value={status}
-              className="bg-[#121b2d] text-white"
-            >
+            <option key={status} value={status}>
               {status}
             </option>
           ))}
         </select>
       </td>
 
-      <td className="px-5 py-4">
-        <div className="flex justify-end gap-2">
+      <td>
+        <div className="job-actions">
           <Link
             href={`/service-jobs/${job.id}`}
             title="View Details"
-            className="rounded-lg border border-white/10 p-2 text-cyan-400 transition hover:bg-cyan-500/10"
+            className="job-action-button view"
           >
             <Eye size={16} />
           </Link>
@@ -150,7 +140,7 @@ export default function JobCard({
             type="button"
             onClick={() => onEdit(job)}
             title="Edit"
-            className="rounded-lg border border-white/10 p-2 text-blue-400 transition hover:bg-blue-500/10"
+            className="job-action-button edit"
           >
             <Pencil size={16} />
           </button>
@@ -160,7 +150,7 @@ export default function JobCard({
             onClick={() => onDelete(job)}
             title="Delete"
             disabled={deleting}
-            className="rounded-lg border border-white/10 p-2 text-red-400 transition hover:bg-red-500/10 disabled:opacity-40"
+            className="job-action-button delete"
           >
             <Trash2 size={16} />
           </button>

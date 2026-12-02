@@ -1,4 +1,3 @@
-
 type SalesDay = {
   dayKey: string;
   label: string;
@@ -12,6 +11,7 @@ type SalesChartProps = {
 
 const money = (value: number) =>
   `৳${value.toLocaleString("en-BD", {
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
 
@@ -19,13 +19,10 @@ export default function SalesChart({
   salesDays,
   totalRevenue,
 }: SalesChartProps) {
-  const maxDailyRevenue = Math.max(
-    1,
-    ...salesDays.map((day) => day.revenue)
-  );
+  const maxDailyRevenue = Math.max(1, ...salesDays.map((day) => day.revenue));
 
   return (
-    <section className="glass-panel dashboard-panel sales-panel">
+    <div className="dashboard-panel-content">
       <div className="panel-heading">
         <div>
           <h3>Sales activity</h3>
@@ -53,10 +50,7 @@ export default function SalesChart({
           {salesDays.map((day) => {
             const height =
               day.revenue > 0
-                ? Math.max(
-                    7,
-                    (day.revenue / maxDailyRevenue) * 100
-                  )
+                ? Math.max(7, (day.revenue / maxDailyRevenue) * 100)
                 : 3;
 
             return (
@@ -65,7 +59,7 @@ export default function SalesChart({
                   <div
                     className="chart-bar"
                     style={{ height: `${height}%` }}
-                    title={money(day.revenue)}
+                    title={`${day.label}: ${money(day.revenue)}`}
                   />
                 </div>
 
@@ -87,6 +81,6 @@ export default function SalesChart({
           <small>30-day total</small>
         </strong>
       </div>
-    </section>
+    </div>
   );
 }

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -15,6 +14,7 @@ const pageDescriptions: Record<string, string> = {
   "/materials": "Manage raw materials, quantities and material costs.",
   "/customers": "Manage your customers and purchase history.",
   "/service-jobs": "Manage HVAC installation and repair jobs.",
+  "/tasks": "Enter product sizes and print thermal size slips.",
   "/invoices": "Track and manage your sales invoices.",
   "/reports": "Review business performance and analytics.",
   "/settings": "Manage your business preferences.",
@@ -28,22 +28,22 @@ const pageTitles: Record<string, string> = {
   "/materials": "Materials",
   "/customers": "Customers",
   "/service-jobs": "Service Jobs",
+  "/tasks": "Tasks",
   "/invoices": "Invoices",
   "/reports": "Reports",
   "/settings": "Settings",
   "/employee-salary": "Employee Salary",
 };
 
-export default function AppShell({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Print page should not use the dashboard layout.
-  if (pathname.startsWith("/invoices/print")) {
+  // Print pages should not use the dashboard layout.
+  if (
+    pathname.startsWith("/invoices/print") ||
+    pathname.startsWith("/tasks/print")
+  ) {
     return <>{children}</>;
   }
 
@@ -65,10 +65,7 @@ export default function AppShell({
     <div className="app-shell">
       <Sidebar />
 
-      <MobileSidebar
-        open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
-      />
+      <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} />
 
       <main className="app-main">
         <Header

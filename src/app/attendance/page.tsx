@@ -101,12 +101,9 @@ export default function AttendancePage() {
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
-  // Attendance reset states
   const [resetEmployeeId, setResetEmployeeId] = useState("");
   const [resetType, setResetType] = useState<"month" | "range">("month");
-
   const [resetMonth, setResetMonth] = useState(getToday().slice(0, 7));
-
   const [resetStartDate, setResetStartDate] = useState("");
   const [resetEndDate, setResetEndDate] = useState("");
   const [resetLoading, setResetLoading] = useState(false);
@@ -171,7 +168,6 @@ export default function AttendancePage() {
     void fetchEmployees();
   }, [fetchEmployees]);
 
-  // Refresh the date that was actually saved in the modal.
   const handleAttendanceSuccess = useCallback(
     (savedDate?: string) => {
       if (savedDate && savedDate !== date) {
@@ -231,8 +227,8 @@ export default function AttendancePage() {
       ({ closeToast }) => (
         <div className="airdesk-delete-toast">
           <div className="airdesk-delete-confirm">
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-rose-500/10 p-3 text-rose-400">
+            <div className="attendance-delete-heading">
+              <div className="attendance-delete-icon">
                 <Trash2 size={22} />
               </div>
 
@@ -242,11 +238,11 @@ export default function AttendancePage() {
               </div>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="attendance-confirm-actions">
               <button
                 type="button"
                 onClick={closeToast}
-                className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5"
+                className="attendance-cancel-button"
               >
                 Cancel
               </button>
@@ -258,7 +254,7 @@ export default function AttendancePage() {
                   closeToast();
                   void confirmDelete(item);
                 }}
-                className="rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-400 disabled:opacity-50"
+                className="attendance-delete-button"
               >
                 Confirm Delete
               </button>
@@ -275,7 +271,6 @@ export default function AttendancePage() {
     );
   }
 
-  // Reset attendance for one employee
   async function confirmResetAttendance() {
     if (!resetEmployeeId) {
       toast.error("Please select an employee.");
@@ -333,7 +328,6 @@ export default function AttendancePage() {
       }
 
       toast.success(result.message);
-
       await fetchAttendance();
     } catch (err) {
       toast.error(
@@ -379,31 +373,27 @@ export default function AttendancePage() {
     toast(
       ({ closeToast }) => (
         <div className="airdesk-delete-confirm">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-rose-500/10 p-3 text-rose-400">
+          <div className="attendance-delete-heading">
+            <div className="attendance-delete-icon">
               <RotateCcw size={22} />
             </div>
 
             <div>
-              <h3 className="font-semibold text-white">Reset Attendance?</h3>
-
-              <p className="mt-1 text-sm text-slate-300">
-                Delete attendance for {employee.full_name}?
-              </p>
-
-              <p className="mt-1 text-xs text-slate-400">Period: {period}</p>
+              <h3>Reset Attendance?</h3>
+              <p>Delete attendance for {employee.full_name}?</p>
+              <p className="attendance-reset-period">Period: {period}</p>
             </div>
           </div>
 
-          <p className="mt-4 text-xs text-rose-400">
+          <p className="attendance-reset-warning">
             This action permanently deletes the selected attendance records.
           </p>
 
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="attendance-confirm-actions">
             <button
               type="button"
               onClick={closeToast}
-              className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5"
+              className="attendance-cancel-button"
             >
               Cancel
             </button>
@@ -415,7 +405,7 @@ export default function AttendancePage() {
                 closeToast();
                 void confirmResetAttendance();
               }}
-              className="rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-400 disabled:opacity-50"
+              className="attendance-delete-button"
             >
               Confirm Reset
             </button>
@@ -444,83 +434,87 @@ export default function AttendancePage() {
       label: "Present",
       value: present,
       icon: UserCheck,
-      color: "text-emerald-400",
-      bg: "bg-emerald-500/10",
+      color: "green",
     },
     {
       label: "Absent",
       value: absent,
       icon: UserX,
-      color: "text-rose-400",
-      bg: "bg-rose-500/10",
+      color: "red",
     },
     {
       label: "Late",
       value: late,
       icon: Clock,
-      color: "text-amber-400",
-      bg: "bg-amber-500/10",
+      color: "amber",
     },
     {
       label: "Leave",
       value: leave,
       icon: CalendarDays,
-      color: "text-blue-400",
-      bg: "bg-blue-500/10",
+      color: "blue",
     },
   ];
 
   function statusStyle(status: Attendance["status"]) {
     switch (status) {
       case "PRESENT":
-        return "bg-emerald-500/10 text-emerald-400";
+        return "present";
       case "ABSENT":
-        return "bg-rose-500/10 text-rose-400";
+        return "absent";
       case "LATE":
-        return "bg-amber-500/10 text-amber-400";
+        return "late";
       case "LEAVE":
-        return "bg-blue-500/10 text-blue-400";
+        return "leave";
       default:
-        return "bg-slate-500/10 text-slate-400";
+        return "";
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <main className="attendance-page">
+      <div className="attendance-page-header">
         <div>
-          <h1 className="text-2xl font-bold text-white">Employee Attendance</h1>
+          <span className="section-kicker">
+            <span className="section-kicker-dot" />
+            Workforce management
+          </span>
 
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="attendance-title">Employee Attendance</h1>
+
+          <p className="attendance-description">
             Monitor daily employee attendance and working hours.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#111d30] px-3 py-2">
-            <CalendarDays size={17} className="text-cyan-400" />
-
+        <div className="attendance-header-actions">
+          <label className="attendance-date-picker">
+            <CalendarDays size={17} />
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="bg-transparent text-sm text-white outline-none"
             />
-          </div>
+          </label>
 
           <button
+            type="button"
             onClick={() => void fetchAttendance()}
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#111d30] px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10 disabled:opacity-50"
+            className="btn-secondary attendance-refresh"
           >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+            <RefreshCw
+              size={16}
+              className={loading ? "attendance-spinning" : ""}
+            />
             Refresh
           </button>
 
           <button
+            type="button"
             onClick={() => setModalOpen(true)}
             disabled={employees.length === 0}
-            className="flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-[#061322] transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary attendance-add-button"
           >
             <Plus size={17} />
             Mark Attendance
@@ -528,60 +522,49 @@ export default function AttendancePage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="attendance-summary-grid">
         {summary.map((item) => {
           const Icon = item.icon;
 
           return (
-            <div
+            <article
               key={item.label}
-              className="rounded-2xl border border-white/10 bg-[#111d30] p-5"
+              className={`metric-card metric-${item.color} attendance-metric`}
             >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-slate-400">{item.label}</p>
-                  <h2 className="mt-2 text-3xl font-bold text-white">
-                    {item.value}
-                  </h2>
-                </div>
-
-                <div className={`rounded-xl p-3 ${item.bg}`}>
-                  <Icon size={22} className={item.color} />
-                </div>
+              <div className="metric-top">
+                <span>{item.label}</span>
+                <span className="metric-icon">
+                  <Icon size={21} />
+                </span>
               </div>
-            </div>
+
+              <strong>{item.value}</strong>
+              <small>Attendance records</small>
+            </article>
           );
         })}
-      </div>
+      </section>
 
-      {/* Reset Attendance Section */}
-      <div className="rounded-2xl border border-rose-500/20 bg-[#111d30] p-5">
-        <div className="mb-5 flex items-center gap-3">
-          <div className="rounded-xl bg-rose-500/10 p-3">
-            <RotateCcw size={21} className="text-rose-400" />
+      <section className="attendance-reset-panel glass-panel">
+        <div className="attendance-section-heading">
+          <div className="attendance-section-icon reset">
+            <RotateCcw size={21} />
           </div>
 
           <div>
-            <h2 className="font-semibold text-white">
-              Reset Employee Attendance
-            </h2>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Remove attendance records for an individual employee.
-            </p>
+            <h2>Reset Employee Attendance</h2>
+            <p>Remove attendance records for an individual employee.</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <div>
-            <label className="mb-2 block text-sm text-slate-400">
-              Select Employee
-            </label>
+        <div className="attendance-reset-grid">
+          <div className="attendance-field">
+            <label htmlFor="reset-employee">Select Employee</label>
 
             <select
+              id="reset-employee"
               value={resetEmployeeId}
               onChange={(e) => setResetEmployeeId(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#0b1728] px-3 py-3 text-sm text-white outline-none focus:border-cyan-500"
             >
               <option value="">Choose employee</option>
 
@@ -593,17 +576,15 @@ export default function AttendancePage() {
             </select>
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm text-slate-400">
-              Reset Type
-            </label>
+          <div className="attendance-field">
+            <label htmlFor="reset-type">Reset Type</label>
 
             <select
+              id="reset-type"
               value={resetType}
               onChange={(e) =>
                 setResetType(e.target.value as "month" | "range")
               }
-              className="w-full rounded-xl border border-white/10 bg-[#0b1728] px-3 py-3 text-sm text-white outline-none focus:border-cyan-500"
             >
               <option value="month">Specific Month</option>
               <option value="range">Custom Date Range</option>
@@ -611,54 +592,47 @@ export default function AttendancePage() {
           </div>
 
           {resetType === "month" ? (
-            <div>
-              <label className="mb-2 block text-sm text-slate-400">
-                Select Month
-              </label>
+            <div className="attendance-field">
+              <label htmlFor="reset-month">Select Month</label>
 
               <input
+                id="reset-month"
                 type="month"
                 value={resetMonth}
                 onChange={(e) => setResetMonth(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#0b1728] px-3 py-3 text-sm text-white outline-none focus:border-cyan-500"
               />
             </div>
           ) : (
             <>
-              <div>
-                <label className="mb-2 block text-sm text-slate-400">
-                  Start Date
-                </label>
+              <div className="attendance-field">
+                <label htmlFor="reset-start">Start Date</label>
 
                 <input
+                  id="reset-start"
                   type="date"
                   value={resetStartDate}
                   onChange={(e) => setResetStartDate(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#0b1728] px-3 py-3 text-sm text-white outline-none focus:border-cyan-500"
                 />
               </div>
 
-              <div>
-                <label className="mb-2 block text-sm text-slate-400">
-                  End Date
-                </label>
+              <div className="attendance-field">
+                <label htmlFor="reset-end">End Date</label>
 
                 <input
+                  id="reset-end"
                   type="date"
                   value={resetEndDate}
                   onChange={(e) => setResetEndDate(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#0b1728] px-3 py-3 text-sm text-white outline-none focus:border-cyan-500"
                 />
               </div>
             </>
           )}
 
-          <div className="flex items-end">
+          <div className="attendance-reset-action">
             <button
               type="button"
               onClick={handleResetAttendance}
               disabled={resetLoading || employees.length === 0}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RotateCcw size={17} />
               Reset Attendance
@@ -666,101 +640,87 @@ export default function AttendancePage() {
           </div>
         </div>
 
-        <p className="mt-4 text-xs text-slate-500">
-          Only the selected employee's records within the selected period will
-          be deleted. Other employees will not be affected.
+        <p className="attendance-reset-note">
+          Only the selected employee&apos;s records within the selected period
+          will be deleted. Other employees will not be affected.
         </p>
-      </div>
+      </section>
 
-      {/* Daily Attendance */}
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111d30]">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+      <section className="attendance-table-panel glass-panel">
+        <div className="attendance-table-heading">
           <div>
-            <h2 className="font-semibold text-white">Daily Attendance</h2>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Attendance records for {date}
-            </p>
+            <h2>Daily Attendance</h2>
+            <p>Attendance records for {date}</p>
           </div>
 
-          <div className="flex items-center gap-2 text-sm text-slate-400">
-            <Users size={17} />
+          <span className="attendance-record-count">
+            <Users size={16} />
             {attendance.length} Records
-          </div>
+          </span>
         </div>
 
-        {error && (
-          <div className="m-5 rounded-xl border border-rose-500/20 bg-rose-500/10 p-4 text-sm text-rose-400">
-            {error}
-          </div>
-        )}
+        {error && <div className="attendance-error">{error}</div>}
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] text-left">
-            <thead className="bg-white/[0.03] text-xs uppercase text-slate-500">
+        <div className="table-scroll attendance-table-scroll">
+          <table className="data-table attendance-table">
+            <thead>
               <tr>
-                <th className="px-5 py-4">Employee</th>
-                <th className="px-5 py-4">Department</th>
-                <th className="px-5 py-4">Check In</th>
-                <th className="px-5 py-4">Check Out</th>
-                <th className="px-5 py-4">Overtime</th>
-                <th className="px-5 py-4">TO Hours</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Notes</th>
-                <th className="px-5 py-4 text-right">Actions</th>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Check In</th>
+                <th>Check Out</th>
+                <th>Overtime</th>
+                <th>OT Hours</th>
+                <th>Status</th>
+                <th>Notes</th>
+                <th className="attendance-actions-heading">Actions</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-white/5">
+            <tbody>
               {loading ? (
                 <tr>
-                  <td
-                    colSpan={9}
-                    className="px-5 py-12 text-center text-slate-400"
-                  >
-                    Loading attendance...
+                  <td colSpan={9}>
+                    <div className="attendance-empty">
+                      Loading attendance...
+                    </div>
                   </td>
                 </tr>
               ) : attendance.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={9}
-                    className="px-5 py-12 text-center text-slate-400"
-                  >
-                    No attendance records found for this date.
+                  <td colSpan={9}>
+                    <div className="attendance-empty">
+                      <div className="attendance-empty-icon">
+                        <CalendarDays size={25} />
+                      </div>
+                      <strong>No attendance records</strong>
+                      <span>No attendance records found for this date.</span>
+                    </div>
                   </td>
                 </tr>
               ) : (
                 attendance.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="transition hover:bg-white/[0.02]"
-                  >
-                    <td className="px-5 py-4">
-                      <p className="font-medium text-white">
-                        {item.employee_name}
-                      </p>
+                  <tr key={item.id}>
+                    <td>
+                      <div className="attendance-employee-cell">
+                        <span className="attendance-employee-avatar">
+                          {item.employee_name.charAt(0).toUpperCase()}
+                        </span>
 
-                      <p className="mt-1 text-xs text-slate-500">
-                        {item.employee_code}
-                      </p>
+                        <div>
+                          <strong>{item.employee_name}</strong>
+                          <small>{item.employee_code}</small>
+                        </div>
+                      </div>
                     </td>
 
-                    <td className="px-5 py-4 text-sm text-slate-300">
-                      {item.department || "--"}
-                    </td>
+                    <td>{item.department || "--"}</td>
+                    <td>{formatTime(item.check_in)}</td>
+                    <td>{formatTime(item.check_out)}</td>
 
-                    <td className="px-5 py-4 text-sm text-slate-300">
-                      {formatTime(item.check_in)}
-                    </td>
-
-                    <td className="px-5 py-4 text-sm text-slate-300">
-                      {formatTime(item.check_out)}
-                    </td>
-
-                    <td className="px-5 py-4 text-sm text-slate-300">
+                    <td>
                       {item.overtime_start && item.overtime_end ? (
-                        <span className="text-cyan-400">
+                        <span className="attendance-overtime">
                           {formatTime(item.overtime_start)} –{" "}
                           {formatTime(item.overtime_end)}
                         </span>
@@ -769,32 +729,33 @@ export default function AttendancePage() {
                       )}
                     </td>
 
-                    <td className="px-5 py-4 text-sm font-medium text-cyan-400">
-                      {getOvertimeDuration(
-                        item.overtime_start,
-                        item.overtime_end,
-                      )}
+                    <td>
+                      <span className="attendance-overtime-hours">
+                        {getOvertimeDuration(
+                          item.overtime_start,
+                          item.overtime_end,
+                        )}
+                      </span>
                     </td>
 
-                    <td className="px-5 py-4">
+                    <td>
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyle(item.status)}`}
+                        className={`attendance-status ${statusStyle(item.status)}`}
                       >
                         {item.status}
                       </span>
                     </td>
 
-                    <td className="px-5 py-4 text-sm text-slate-400">
-                      {item.notes || "--"}
-                    </td>
+                    <td className="attendance-notes">{item.notes || "--"}</td>
 
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-end gap-2">
+                    <td>
+                      <div className="attendance-row-actions">
                         <button
                           type="button"
                           onClick={() => handleEdit(item)}
                           title="Edit attendance"
-                          className="inline-flex items-center justify-center rounded-lg border border-cyan-500/20 bg-cyan-500/10 p-2 text-cyan-400 transition hover:bg-cyan-500/20"
+                          aria-label={`Edit attendance for ${item.employee_name}`}
+                          className="attendance-icon-button edit"
                         >
                           <Pencil size={16} />
                         </button>
@@ -804,7 +765,8 @@ export default function AttendancePage() {
                           onClick={() => handleDelete(item)}
                           disabled={deletingId === item.id}
                           title="Delete attendance"
-                          className="inline-flex items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 p-2 text-rose-400 transition hover:bg-rose-500/20 disabled:opacity-50"
+                          aria-label={`Delete attendance for ${item.employee_name}`}
+                          className="attendance-icon-button delete"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -816,7 +778,7 @@ export default function AttendancePage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       <AttendanceModal
         open={modalOpen}
@@ -833,6 +795,6 @@ export default function AttendancePage() {
         onClose={handleCloseEdit}
         onSuccess={handleAttendanceSuccess}
       />
-    </div>
+    </main>
   );
 }

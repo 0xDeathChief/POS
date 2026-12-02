@@ -1,7 +1,13 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   Search,
   Plus,
@@ -13,6 +19,7 @@ import {
   Wallet,
   Clock,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { toast } from "react-toastify";
 
@@ -91,7 +98,6 @@ export default function JobsPage() {
   const [editingJob, setEditingJob] = useState<ServiceJob | null>(null);
   const [form, setForm] = useState<JobFormData>(emptyForm);
 
-  // Load service jobs and customers
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
@@ -130,10 +136,9 @@ export default function JobsPage() {
   }, []);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
-  // Search and filter jobs
   const filteredJobs = useMemo(() => {
     const value = search.toLowerCase().trim();
 
@@ -203,7 +208,6 @@ export default function JobsPage() {
     setForm(emptyForm);
   }
 
-  // Create or update service job
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -265,7 +269,6 @@ export default function JobsPage() {
     }
   }
 
-  // Update status
   async function handleStatusChange(job: ServiceJob, newStatus: string) {
     if (job.status === newStatus || updatingStatusId !== null) return;
 
@@ -316,7 +319,6 @@ export default function JobsPage() {
     }
   }
 
-  // Delete service job
   async function permanentlyDelete(job: ServiceJob) {
     try {
       setDeletingId(job.id);
@@ -347,21 +349,26 @@ export default function JobsPage() {
 
     toast(
       ({ closeToast }) => (
-        <div className="space-y-3">
-          <p className="font-semibold text-white">
-            Delete {job.job_no}?
-          </p>
+        <div className="job-delete-toast">
+          <div className="job-delete-heading">
+            <div className="job-delete-icon">
+              <Trash2Icon />
+            </div>
 
-          <p className="text-sm leading-relaxed text-gray-300">
-            Are you sure you want to permanently delete this service job?
-            This action cannot be undone.
-          </p>
+            <div>
+              <h3>Delete {job.job_no}?</h3>
+              <p>
+                Are you sure you want to permanently delete this service job?
+                This action cannot be undone.
+              </p>
+            </div>
+          </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="job-delete-actions">
             <button
               type="button"
               onClick={closeToast}
-              className="rounded-lg border border-white/20 px-3 py-2 text-sm text-white hover:bg-white/10"
+              className="job-delete-cancel"
             >
               Cancel
             </button>
@@ -370,9 +377,9 @@ export default function JobsPage() {
               type="button"
               onClick={() => {
                 closeToast();
-                permanentlyDelete(job);
+                void permanentlyDelete(job);
               }}
-              className="rounded-lg bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-400"
+              className="job-delete-confirm"
             >
               Delete
             </button>
@@ -387,7 +394,6 @@ export default function JobsPage() {
     );
   }
 
-  // Export service jobs to CSV
   function exportCSV() {
     if (!jobs.length) {
       toast.info("There are no service jobs to export.");
@@ -461,53 +467,56 @@ export default function JobsPage() {
       label: "Total Jobs",
       value: stats.totalJobs,
       icon: Wrench,
-      color: "text-blue-400",
+      color: "blue",
     },
     {
       label: "Pending",
       value: stats.pendingJobs,
       icon: Clock,
-      color: "text-yellow-400",
+      color: "amber",
     },
     {
       label: "Scheduled",
       value: stats.scheduledJobs,
       icon: CalendarDays,
-      color: "text-blue-400",
+      color: "violet",
     },
     {
       label: "In Progress",
       value: stats.inProgressJobs,
       icon: RefreshCw,
-      color: "text-cyan-400",
+      color: "cyan",
     },
     {
       label: "Completed",
       value: stats.completedJobs,
       icon: CheckCircle2,
-      color: "text-green-400",
+      color: "green",
     },
   ];
 
   return (
-    <div className="min-h-screen space-y-6 bg-[#0b1120] p-4 text-white md:p-8">
-      {/* Page Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <main className="service-jobs-page">
+      <div className="service-jobs-header">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Service Jobs
-          </h1>
-          <p className="mt-1 text-sm text-gray-400">
+          <span className="section-kicker">
+            <span className="section-kicker-dot" />
+            HVAC operations
+          </span>
+
+          <h1 className="service-jobs-title">Service Jobs</h1>
+
+          <p className="service-jobs-description">
             Manage HVAC maintenance, repairs and service appointments.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="service-jobs-header-actions">
           <button
             type="button"
             onClick={exportCSV}
             disabled={jobs.length === 0}
-            className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-40"
+            className="btn-secondary service-jobs-export"
           >
             <Download size={17} />
             Export CSV
@@ -516,7 +525,7 @@ export default function JobsPage() {
           <button
             type="button"
             onClick={openAddForm}
-            className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
+            className="btn-primary service-jobs-add"
           >
             <Plus size={18} />
             New Service Job
@@ -524,95 +533,94 @@ export default function JobsPage() {
         </div>
       </div>
 
-      {/* Statistics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="service-jobs-stats">
         {statCards.map((stat) => {
           const Icon = stat.icon;
 
           return (
-            <div
+            <article
               key={stat.label}
-              className="rounded-2xl border border-white/10 bg-[#121b2d] p-5"
+              className={`metric-card metric-${stat.color} service-jobs-metric`}
             >
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-400">{stat.label}</p>
-                <Icon size={19} className={stat.color} />
+              <div className="metric-top">
+                <span>{stat.label}</span>
+                <span className="metric-icon">
+                  <Icon size={20} />
+                </span>
               </div>
 
-              <h2 className="mt-3 text-2xl font-bold">
-                {loading ? "..." : stat.value}
-              </h2>
-            </div>
+              <strong>{loading ? "..." : stat.value}</strong>
+              <small>Service job records</small>
+            </article>
           );
         })}
-      </div>
+      </section>
 
-      {/* Additional Statistics */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-white/10 bg-[#121b2d] p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-400">Completed Revenue</p>
-            <Wallet size={19} className="text-green-400" />
+      <section className="service-jobs-secondary-stats">
+        <article className="service-jobs-revenue glass-panel">
+          <div className="service-jobs-secondary-icon revenue">
+            <Wallet size={21} />
           </div>
 
-          <h2 className="mt-3 text-xl font-bold">
-            {loading ? "..." : money(Number(stats.completedRevenue))}
-          </h2>
-        </div>
+          <div>
+            <p>Completed Revenue</p>
+            <strong>
+              {loading ? "..." : money(Number(stats.completedRevenue))}
+            </strong>
+            <small>Revenue from completed jobs</small>
+          </div>
+        </article>
 
-        <div className="rounded-2xl border border-white/10 bg-[#121b2d] p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-400">Cancelled Jobs</p>
-            <X size={19} className="text-red-400" />
+        <article className="service-jobs-revenue glass-panel">
+          <div className="service-jobs-secondary-icon cancelled">
+            <X size={21} />
           </div>
 
-          <h2 className="mt-3 text-xl font-bold">
-            {loading ? "..." : stats.cancelledJobs}
-          </h2>
-        </div>
-      </div>
+          <div>
+            <p>Cancelled Jobs</p>
+            <strong>
+              {loading ? "..." : stats.cancelledJobs}
+            </strong>
+            <small>Cancelled service records</small>
+          </div>
+        </article>
+      </section>
 
-      {/* Search and Filters */}
-      <div className="rounded-2xl border border-white/10 bg-[#121b2d] p-4">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full lg:max-w-md">
-            <Search
-              size={18}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
-            />
-
+      <section className="service-jobs-filter-panel glass-panel">
+        <div className="service-jobs-toolbar">
+          <div className="service-jobs-search">
+            <Search size={18} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search job, customer, phone..."
-              className="w-full rounded-xl border border-white/10 bg-[#0b1120] py-3 pl-11 pr-4 text-sm text-white outline-none transition focus:border-blue-500"
+              aria-label="Search service jobs"
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="service-jobs-status-filters">
             {statuses.map((status) => (
               <button
                 key={status}
                 type="button"
                 onClick={() => setActiveStatus(status)}
-                className={`rounded-lg px-3 py-2 text-xs font-medium transition ${
+                className={
                   activeStatus === status
-                    ? "bg-blue-600 text-white"
-                    : "border border-white/10 bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white"
-                }`}
+                    ? "service-jobs-filter active"
+                    : "service-jobs-filter"
+                }
               >
                 {status}
 
                 {status === "All" && (
-                  <span className="ml-1 opacity-70">{jobs.length}</span>
+                  <span>{jobs.length}</span>
                 )}
               </button>
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Add / Edit Form */}
       {showForm && (
         <JobForm
           customers={customers}
@@ -625,50 +633,54 @@ export default function JobsPage() {
         />
       )}
 
-      {/* Service Jobs Table */}
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#121b2d]">
-        <div className="border-b border-white/10 px-5 py-4">
-          <h2 className="font-semibold">Service Job Records</h2>
+      <section className="service-jobs-table-panel glass-panel">
+        <div className="service-jobs-table-heading">
+          <div>
+            <h2>Service Job Records</h2>
+            <p>View and manage all service jobs</p>
+          </div>
 
-          <p className="mt-1 text-xs text-gray-400">
-            Showing {filteredJobs.length} of {jobs.length} jobs
-          </p>
+          <span className="service-jobs-record-count">
+            {filteredJobs.length} of {jobs.length} jobs
+          </span>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-gray-400">
+          <div className="service-jobs-empty">
             Loading service jobs...
           </div>
         ) : filteredJobs.length === 0 ? (
-          <div className="p-12 text-center">
-            <Wrench size={35} className="mx-auto mb-3 text-gray-500" />
+          <div className="service-jobs-empty">
+            <div className="service-jobs-empty-icon">
+              <Wrench size={26} />
+            </div>
 
-            <p className="font-medium text-white">
+            <strong>
               {search || activeStatus !== "All"
                 ? "No matching service jobs"
                 : "No service jobs found"}
-            </p>
+            </strong>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <span>
               Try changing your search or create a new job.
-            </p>
+            </span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1050px] text-left text-sm">
-              <thead className="bg-white/[0.03] text-xs uppercase text-gray-400">
+          <div className="table-scroll service-jobs-table-scroll">
+            <table className="data-table service-jobs-table">
+              <thead>
                 <tr>
-                  <th className="px-5 py-4">Job Details</th>
-                  <th className="px-5 py-4">Customer</th>
-                  <th className="px-5 py-4">Service</th>
-                  <th className="px-5 py-4">Schedule</th>
-                  <th className="px-5 py-4">Total Cost</th>
-                  <th className="px-5 py-4">Status</th>
-                  <th className="px-5 py-4 text-right">Actions</th>
+                  <th>Job Details</th>
+                  <th>Customer</th>
+                  <th>Service</th>
+                  <th>Schedule</th>
+                  <th>Total Cost</th>
+                  <th>Status</th>
+                  <th className="service-jobs-actions-heading">Actions</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-white/5">
+              <tbody>
                 {filteredJobs.map((job) => (
                   <JobCard
                     key={job.id}
@@ -684,16 +696,19 @@ export default function JobsPage() {
             </table>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-gray-500">
+      <div className="service-jobs-footer">
         <span>
           Showing {filteredJobs.length} of {jobs.length} service jobs
         </span>
 
         <span>{stats.cancelledJobs} cancelled jobs</span>
       </div>
-    </div>
+    </main>
   );
+}
+
+function Trash2Icon() {
+  return <X size={21} />;
 }

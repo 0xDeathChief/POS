@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 
 type StatCardProps = {
@@ -21,7 +20,7 @@ export default function StatCard({
       <div className="metric-top">
         <span>{title}</span>
 
-        <span className="metric-icon">
+        <span className="metric-icon" aria-hidden="true">
           {icon}
         </span>
       </div>

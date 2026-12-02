@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Users,
@@ -11,7 +10,9 @@ import {
   Pencil,
   Trash2,
   Eye,
-  X,
+  UserRound,
+  UserCheck,
+  UserX,
   Loader2,
 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -41,8 +42,9 @@ export default function EmployeesPage() {
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] =
-    useState<Employee | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
+    null,
+  );
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const fetchEmployees = useCallback(async () => {
@@ -62,7 +64,7 @@ export default function EmployeesPage() {
       setEmployees(data.employees || []);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to load employees."
+        error instanceof Error ? error.message : "Failed to load employees.",
       );
     } finally {
       setLoading(false);
@@ -73,17 +75,24 @@ export default function EmployeesPage() {
     fetchEmployees();
   }, [fetchEmployees]);
 
-  const filteredEmployees = employees.filter((employee) => {
-    const searchText = search.toLowerCase();
+  const filteredEmployees = useMemo(() => {
+    const searchText = search.toLowerCase().trim();
 
-    return (
-      employee.full_name.toLowerCase().includes(searchText) ||
-      employee.employee_code.toLowerCase().includes(searchText) ||
-      employee.phone.toLowerCase().includes(searchText) ||
-      employee.department.toLowerCase().includes(searchText) ||
-      employee.designation.toLowerCase().includes(searchText)
+    if (!searchText) return employees;
+
+    return employees.filter((employee) =>
+      [
+        employee.full_name,
+        employee.employee_code,
+        employee.phone,
+        employee.department,
+        employee.designation,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(searchText),
     );
-  });
+  }, [employees, search]);
 
   const handleEdit = (employee: Employee) => {
     setSelectedEmployee(employee);
@@ -93,22 +102,23 @@ export default function EmployeesPage() {
   const handleDelete = (employee: Employee) => {
     toast(
       ({ closeToast }) => (
-        <div className="airdesk-delete-toast">
+        <div className="employee-delete-toast">
           <div>
-            <p className="font-semibold text-white">
+            <p className="employee-delete-title">
               Permanently delete employee?
             </p>
-            <p className="mt-1 text-sm text-slate-300">
+
+            <p className="employee-delete-description">
               {employee.full_name} and their attendance records will be
               permanently deleted. This cannot be undone.
             </p>
           </div>
 
-          <div className="airdesk-delete-confirm">
+          <div className="employee-delete-actions">
             <button
               type="button"
               onClick={closeToast}
-              className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200"
+              className="employee-delete-cancel"
             >
               Cancel
             </button>
@@ -120,7 +130,7 @@ export default function EmployeesPage() {
                 closeToast();
                 confirmDelete(employee);
               }}
-              className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="employee-delete-submit"
             >
               Delete permanently
             </button>
@@ -132,7 +142,7 @@ export default function EmployeesPage() {
         closeOnClick: false,
         draggable: false,
         className: "airdesk-delete-toast",
-      }
+      },
     );
   };
 
@@ -151,13 +161,13 @@ export default function EmployeesPage() {
       }
 
       setEmployees((current) =>
-        current.filter((item) => item.id !== employee.id)
+        current.filter((item) => item.id !== employee.id),
       );
 
       toast.success("Employee permanently deleted.");
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to delete employee."
+        error instanceof Error ? error.message : "Failed to delete employee.",
       );
     } finally {
       setDeletingId(null);
@@ -165,170 +175,261 @@ export default function EmployeesPage() {
   };
 
   const activeCount = employees.filter(
-    (employee) => employee.status === "ACTIVE"
+    (employee) => employee.status === "ACTIVE",
   ).length;
 
   const inactiveCount = employees.length - activeCount;
 
+  const summaryCards = [
+    {
+      label: "Total Employees",
+      value: employees.length.toLocaleString("en-BD"),
+      description: "Registered employees",
+      icon: Users,
+      color: "blue",
+    },
+    {
+      label: "Active Employees",
+      value: activeCount.toLocaleString("en-BD"),
+      description: "Currently active staff",
+      icon: UserCheck,
+      color: "cyan",
+    },
+    {
+      label: "Inactive Employees",
+      value: inactiveCount.toLocaleString("en-BD"),
+      description: "Inactive staff members",
+      icon: UserX,
+      color: "amber",
+    },
+  ] as const;
+
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <main className="employees-page">
+      {/* Page heading */}
+      <div className="employees-page-header">
         <div>
-          <h1 className="text-2xl font-bold text-white">Employees</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <div className="section-kicker">
+            <span className="section-kicker-dot" />
+            Workforce management
+          </div>
+
+          <h1 className="employees-title">Employees</h1>
+
+          <p className="employees-description">
             Manage your company employees and their information.
           </p>
         </div>
 
-        <button
-          onClick={() => setAddOpen(true)}
-          className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-medium text-white transition hover:bg-blue-500"
-        >
-          <Plus size={18} />
-          Add Employee
-        </button>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/10 bg-[#121B2B] p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-400">Total Employees</p>
-            <Users className="text-blue-400" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-white">
-            {employees.length}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#121B2B] p-5">
-          <p className="text-sm text-slate-400">Active Employees</p>
-          <p className="mt-3 text-3xl font-bold text-emerald-400">
-            {activeCount}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#121B2B] p-5">
-          <p className="text-sm text-slate-400">Inactive Employees</p>
-          <p className="mt-3 text-3xl font-bold text-amber-400">
-            {inactiveCount}
-          </p>
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-white/10 bg-[#121B2B]">
-        <div className="flex flex-col gap-3 border-b border-white/10 p-4 sm:flex-row">
-          <div className="relative flex-1">
-            <Search
-              size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
-            />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search employees..."
-              className="w-full rounded-xl border border-white/10 bg-[#0B1220] py-3 pl-10 pr-4 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-500"
-            />
-          </div>
-
+        <div className="employees-header-actions">
           <button
+            type="button"
             onClick={fetchEmployees}
             disabled={loading}
-            className="flex items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-sm text-slate-300 hover:bg-white/5"
+            className="btn-secondary employees-refresh"
           >
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Refresh
           </button>
+
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="btn-primary"
+          >
+            <Plus size={17} />
+            Add Employee
+          </button>
+        </div>
+      </div>
+
+      {/* Summary cards */}
+      <div className="employees-metrics">
+        {summaryCards.map((card) => {
+          const Icon = card.icon;
+
+          return (
+            <article
+              key={card.label}
+              className={`metric-card metric-${card.color} employees-metric`}
+            >
+              <div className="metric-top">
+                <span>{card.label}</span>
+                <span className="metric-icon">
+                  <Icon size={21} />
+                </span>
+              </div>
+
+              <strong>{card.value}</strong>
+
+              <div className="employees-metric-description">
+                <UserRound size={14} />
+                <small>{card.description}</small>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Employee records */}
+      <section className="employees-panel glass-panel">
+        <div className="employees-panel-header">
+          <div>
+            <h2>Employee records</h2>
+            <p>View and manage your registered employees.</p>
+          </div>
+
+          <span className="employees-record-count">
+            <Users size={15} />
+            {employees.length.toLocaleString("en-BD")} records
+          </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-white/[0.03] text-xs uppercase text-slate-400">
-              <tr>
-                <th className="px-5 py-4">Employee</th>
-                <th className="px-5 py-4">Department</th>
-                <th className="px-5 py-4">Designation</th>
-                <th className="px-5 py-4">Phone</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
+        {/* Search and refresh */}
+        <div className="employees-toolbar">
+          <div className="employees-search">
+            <Search size={17} />
 
-            <tbody className="divide-y divide-white/5">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
-                    <Loader2 className="mx-auto mb-2 animate-spin" />
-                    Loading employees...
-                  </td>
-                </tr>
-              ) : filteredEmployees.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
-                    No employees found.
-                  </td>
-                </tr>
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search name, employee ID, phone, department..."
+            />
+          </div>
+
+          <span className="employees-result-count">
+            {filteredEmployees.length.toLocaleString("en-BD")} results
+          </span>
+        </div>
+
+        {/* Employee table */}
+        <div className="employees-table-wrapper">
+          {loading ? (
+            <div className="employees-empty">
+              <Loader2 size={25} className="animate-spin" />
+              <p>Loading employees...</p>
+            </div>
+          ) : filteredEmployees.length === 0 ? (
+            <div className="employees-empty">
+              <div className="employees-empty-icon">
+                <Users size={26} />
+              </div>
+
+              <h3>{search ? "No matching employees" : "No employees yet"}</h3>
+
+              <p>
+                {search
+                  ? "Try another search term."
+                  : "Add your first employee to get started."}
+              </p>
+
+              {search ? (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="employees-text-button"
+                >
+                  Clear search
+                </button>
               ) : (
-                filteredEmployees.map((employee) => (
-                  <tr
-                    key={employee.id}
-                    className="transition hover:bg-white/[0.02]"
-                  >
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-white">
-                        {employee.full_name}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {employee.employee_code}
-                      </p>
+                <button
+                  type="button"
+                  onClick={() => setAddOpen(true)}
+                  className="btn-primary"
+                >
+                  <Plus size={16} />
+                  Add Employee
+                </button>
+              )}
+            </div>
+          ) : (
+            <table className="data-table employees-table">
+              <thead>
+                <tr>
+                  <th>EMPLOYEE</th>
+                  <th>DEPARTMENT</th>
+                  <th>DESIGNATION</th>
+                  <th>PHONE</th>
+                  <th>STATUS</th>
+                  <th className="employees-actions-heading">ACTIONS</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filteredEmployees.map((employee) => (
+                  <tr key={employee.id}>
+                    <td>
+                      <div className="employees-name-cell">
+                        <div className="employees-avatar">
+                          <UserRound size={18} />
+                        </div>
+
+                        <div>
+                          <p className="employees-name">{employee.full_name}</p>
+                          <span className="employees-code">
+                            {employee.employee_code}
+                          </span>
+                        </div>
+                      </div>
                     </td>
 
-                    <td className="px-5 py-4 text-slate-300">
-                      {employee.department}
+                    <td>
+                      <span className="employees-table-text">
+                        {employee.department}
+                      </span>
                     </td>
 
-                    <td className="px-5 py-4 text-slate-300">
-                      {employee.designation}
+                    <td>
+                      <span className="employees-table-text">
+                        {employee.designation}
+                      </span>
                     </td>
 
-                    <td className="px-5 py-4 text-slate-300">
-                      {employee.phone}
+                    <td>
+                      <span className="employees-table-text">
+                        {employee.phone}
+                      </span>
                     </td>
 
-                    <td className="px-5 py-4">
+                    <td>
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          employee.status === "ACTIVE"
-                            ? "bg-emerald-500/10 text-emerald-400"
-                            : "bg-amber-500/10 text-amber-400"
+                        className={`employees-status ${
+                          employee.status === "ACTIVE" ? "active" : "inactive"
                         }`}
                       >
+                        <span />
                         {employee.status}
                       </span>
                     </td>
 
-                    <td className="px-5 py-4">
-                      <div className="flex justify-end gap-2">
+                    <td>
+                      <div className="employees-row-actions">
                         <Link
                           href={`/employees/${employee.id}`}
                           title="View details"
-                          className="rounded-lg border border-white/10 p-2 text-slate-300 hover:bg-white/10"
+                          aria-label={`View ${employee.full_name}`}
+                          className="employees-icon-button view"
                         >
                           <Eye size={16} />
                         </Link>
 
                         <button
+                          type="button"
                           onClick={() => handleEdit(employee)}
                           title="Edit employee"
-                          className="rounded-lg border border-white/10 p-2 text-blue-400 hover:bg-blue-500/10"
+                          aria-label={`Edit ${employee.full_name}`}
+                          className="employees-icon-button edit"
                         >
                           <Pencil size={16} />
                         </button>
 
                         <button
+                          type="button"
                           onClick={() => handleDelete(employee)}
                           disabled={deletingId === employee.id}
                           title="Delete permanently"
-                          className="rounded-lg border border-white/10 p-2 text-red-400 hover:bg-red-500/10 disabled:opacity-50"
+                          aria-label={`Delete ${employee.full_name}`}
+                          className="employees-icon-button delete"
                         >
                           {deletingId === employee.id ? (
                             <Loader2 size={16} className="animate-spin" />
@@ -339,13 +440,24 @@ export default function EmployeesPage() {
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
-      </div>
 
+        {/* Table footer */}
+        <div className="employees-panel-footer">
+          <p>
+            Showing <strong>{filteredEmployees.length}</strong> of{" "}
+            <strong>{employees.length}</strong> employees
+          </p>
+
+          <span>Marvellous Engineers · Employee Management</span>
+        </div>
+      </section>
+
+      {/* Add employee modal */}
       <AddEmployeeModal
         open={addOpen}
         onClose={() => setAddOpen(false)}
@@ -355,6 +467,7 @@ export default function EmployeesPage() {
         }}
       />
 
+      {/* Edit employee modal */}
       {selectedEmployee && (
         <EditEmployeeModal
           open={editOpen}
@@ -370,6 +483,6 @@ export default function EmployeesPage() {
           }}
         />
       )}
-    </div>
+    </main>
   );
 }

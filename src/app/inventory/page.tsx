@@ -1,6 +1,7 @@
 import type { RowDataPacket } from "mysql2";
 import { db } from "@/lib/db";
 import InventoryClient, { type InventoryItem } from "./inventory-client";
+import { AlertTriangle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -71,11 +72,25 @@ export default async function InventoryPage() {
     databaseError = true;
   }
 
-  return databaseError ? (
-    <div className="notice">
-      <strong>Could not load inventory.</strong> Check your MySQL connection and confirm that the item dimensions migration has been applied.
-    </div>
-  ) : (
-    <InventoryClient initialItems={items} />
-  );
+  if (databaseError) {
+    return (
+      <main className="inventory-page">
+        <div className="inventory-database-error glass-panel">
+          <span className="inventory-database-error-icon">
+            <AlertTriangle size={23} />
+          </span>
+
+          <div>
+            <h2>Could not load inventory</h2>
+            <p>
+              Check your MySQL connection and confirm that the item dimensions
+              migration has been applied.
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return <InventoryClient initialItems={items} />;
 }
