@@ -1,7 +1,7 @@
-
 import type { RowDataPacket, ResultSetHeader } from "mysql2";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { protectBrowserMutation } from "@/lib/api-security";
 
 type SaleLineInput = {
   itemId: number;
@@ -15,6 +15,14 @@ type RecipientInput = {
   site?: string;
   addressLine2?: string;
   subject?: string;
+};
+
+type SaleRequestBody = {
+  customerId?: unknown;
+  discount?: unknown;
+  paid?: unknown;
+  recipient?: unknown;
+  lines?: unknown;
 };
 
 type ItemRow = RowDataPacket & {
@@ -43,50 +51,175 @@ type PricedLine = {
   itemType: "PRODUCT" | "SERVICE";
 };
 
-const clean = (value: unknown, maxLength: number) =>
-  typeof value === "string"
-    ? value.trim().slice(0, maxLength)
-    : "";
+class SaleValidationError extends Error {}
+
+const MAX_SALE_LINES = 100;
+const MAX_QUANTITY = 1000000;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function clean(value: unknown, maxLength: number): string {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function readAmount(value: unknown, fieldName: string): number {
+  const amount = Number(value ?? 0);
+
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new SaleValidationError(
+      `${fieldName} must be a valid non-negative amount.`,
+    );
+  }
+
+  return amount;
+}
+
+function readSaleLines(value: unknown): SaleLineInput[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new SaleValidationError("Add at least one item.");
+  }
+
+  if (value.length > MAX_SALE_LINES) {
+    throw new SaleValidationError(
+      `A sale cannot contain more than ${MAX_SALE_LINES} lines.`,
+    );
+  }
+
+  const lines: SaleLineInput[] = [];
+
+  for (const entry of value) {
+    if (!isRecord(entry)) {
+      throw new SaleValidationError("Invalid sale line.");
+    }
+
+    const itemId = Number(entry.itemId);
+    const quantity = Number(entry.quantity);
+
+    if (
+      !Number.isSafeInteger(itemId) ||
+      itemId <= 0 ||
+      !Number.isSafeInteger(quantity) ||
+      quantity <= 0 ||
+      quantity > MAX_QUANTITY
+    ) {
+      throw new SaleValidationError("Invalid sale line.");
+    }
+
+    lines.push({ itemId, quantity });
+  }
+
+  return lines;
+}
+
+function readRecipient(value: unknown): RecipientInput {
+  if (value === undefined || value === null) {
+    return {};
+  }
+
+  if (!isRecord(value)) {
+    throw new SaleValidationError("Invalid recipient information.");
+  }
+
+  return {
+    designation: clean(value.designation, 255),
+    company: clean(value.company, 255),
+    addressLine1: clean(value.addressLine1, 500),
+    site: clean(value.site, 255),
+    addressLine2: clean(value.addressLine2, 500),
+    subject: clean(value.subject, 500),
+  };
+}
 
 export async function POST(request: Request) {
-  const connection = await db.getConnection();
+  const securityResponse = protectBrowserMutation(request);
+
+  if (securityResponse) {
+    return securityResponse;
+  }
+
+  let body: SaleRequestBody;
+
+  try {
+    const parsedBody: unknown = await request.json();
+
+    if (!isRecord(parsedBody)) {
+      throw new SaleValidationError("Invalid request body.");
+    }
+
+    body = parsedBody as SaleRequestBody;
+  } catch (error) {
+    if (error instanceof SaleValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json(
+      { error: "Invalid JSON request body." },
+      { status: 400 },
+    );
+  }
+
+  let customerId: number | null = null;
+
+  if (
+    body.customerId !== undefined &&
+    body.customerId !== null &&
+    body.customerId !== ""
+  ) {
+    const parsedCustomerId = Number(body.customerId);
+
+    if (!Number.isSafeInteger(parsedCustomerId) || parsedCustomerId <= 0) {
+      return NextResponse.json({ error: "Invalid customer." }, { status: 400 });
+    }
+
+    customerId = parsedCustomerId;
+  }
+
+  let discount: number;
+  let paid: number;
+  let lines: SaleLineInput[];
+  let recipient: RecipientInput;
+
+  try {
+    discount = readAmount(body.discount, "Discount");
+    paid = readAmount(body.paid, "Paid amount");
+    lines = readSaleLines(body.lines);
+    recipient = readRecipient(body.recipient);
+  } catch (error) {
+    const message =
+      error instanceof SaleValidationError
+        ? error.message
+        : "Invalid sale information.";
+
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+
+  const designation = clean(recipient.designation, 255);
+  const company = clean(recipient.company, 255);
+  const addressLine1 = clean(recipient.addressLine1, 500);
+  const site = clean(recipient.site, 255);
+  const addressLine2 = clean(recipient.addressLine2, 500);
+  const subject = clean(recipient.subject, 500);
+
+  const combinedAddress = [addressLine1, addressLine2]
+    .filter(Boolean)
+    .join(", ");
+
+  let connection;
+
+  try {
+    connection = await db.getConnection();
+  } catch {
+    return NextResponse.json(
+      { error: "Could not connect to the database." },
+      { status: 500 },
+    );
+  }
+
   let transactionStarted = false;
 
   try {
-    const body = await request.json();
-
-    const customerId = body.customerId
-      ? Number(body.customerId)
-      : null;
-
-    const discount = Math.max(0, Number(body.discount) || 0);
-    const paid = Math.max(0, Number(body.paid) || 0);
-
-    const recipient: RecipientInput = body.recipient || {};
-
-    const designation = clean(recipient.designation, 255);
-    const company = clean(recipient.company, 255);
-    const addressLine1 = clean(recipient.addressLine1, 500);
-    const site = clean(recipient.site, 255);
-    const addressLine2 = clean(recipient.addressLine2, 500);
-    const subject = clean(recipient.subject, 500);
-
-    const combinedAddress = [
-      addressLine1,
-      addressLine2,
-    ].filter(Boolean).join(", ");
-
-    const lines: SaleLineInput[] = Array.isArray(body.lines)
-      ? body.lines
-      : [];
-
-    if (lines.length === 0) {
-      return NextResponse.json(
-        { error: "Add at least one item." },
-        { status: 400 },
-      );
-    }
-
     await connection.beginTransaction();
     transactionStarted = true;
 
@@ -94,21 +227,12 @@ export async function POST(request: Request) {
 
     const pricedLines: PricedLine[] = [];
 
-    // Stock is always stored in pieces.
+    // Inventory quantities are stored in pieces.
     const quantityMap = new Map<number, number>();
 
     for (const line of lines) {
-      const itemId = Number(line.itemId);
-      const quantity = Number(line.quantity);
-
-      if (
-        !Number.isInteger(itemId) ||
-        itemId <= 0 ||
-        !Number.isInteger(quantity) ||
-        quantity <= 0
-      ) {
-        throw new Error("Invalid sale line.");
-      }
+      const itemId = line.itemId;
+      const quantity = line.quantity;
 
       const [rows] = await connection.execute<ItemRow[]>(
         `SELECT
@@ -131,7 +255,7 @@ export async function POST(request: Request) {
       const item = rows[0];
 
       if (!item) {
-        throw new Error(
+        throw new SaleValidationError(
           "One of the selected items is no longer available.",
         );
       }
@@ -145,6 +269,10 @@ export async function POST(request: Request) {
       const isPair = pricingUnit === "pair";
 
       const ratePerUnit = Number(item.sellPrice);
+
+      if (!Number.isFinite(ratePerUnit) || ratePerUnit < 0) {
+        throw new SaleValidationError(`Invalid price for ${item.name}.`);
+      }
 
       let widthInch: number | null = null;
       let heightInch: number | null = null;
@@ -162,7 +290,7 @@ export async function POST(request: Request) {
           widthInch <= 0 ||
           heightInch <= 0
         ) {
-          throw new Error(
+          throw new SaleValidationError(
             `Dimensions are missing for ${item.name}.`,
           );
         }
@@ -180,6 +308,13 @@ export async function POST(request: Request) {
       }
 
       const lineTotal = Number((unitPrice * quantity).toFixed(2));
+
+      if (
+        !Number.isFinite(lineTotal) ||
+        !Number.isFinite(subtotal + lineTotal)
+      ) {
+        throw new SaleValidationError("Sale amount is too large.");
+      }
 
       subtotal += lineTotal;
 
@@ -200,10 +335,11 @@ export async function POST(request: Request) {
       // Convert pair quantity to pieces for inventory.
       const stockQuantity = quantity * (isPair ? 2 : 1);
 
-      quantityMap.set(
-        itemId,
-        (quantityMap.get(itemId) || 0) + stockQuantity,
-      );
+      if (!Number.isSafeInteger(stockQuantity)) {
+        throw new SaleValidationError("Sale quantity is too large.");
+      }
+
+      quantityMap.set(itemId, (quantityMap.get(itemId) || 0) + stockQuantity);
     }
 
     // Check available stock in pieces.
@@ -229,22 +365,22 @@ export async function POST(request: Request) {
         item.itemType === "PRODUCT" &&
         Number(item.stock) < totalQuantity
       ) {
-        throw new Error(
+        throw new SaleValidationError(
           `Not enough stock for ${item.name}. Available: ${item.stock} pieces.`,
         );
       }
     }
 
     if (discount > subtotal) {
-      throw new Error("Discount cannot exceed subtotal.");
+      throw new SaleValidationError("Discount cannot exceed subtotal.");
     }
 
     const total = Math.max(0, subtotal - discount);
     const status = paid >= total ? "PAID" : "DUE";
 
-    const invoiceNo = `INV-${Date.now()}-${Math.floor(
-      Math.random() * 1000,
-    ).toString().padStart(3, "0")}`;
+    const invoiceNo = `INV-${Date.now()}-${Math.floor(Math.random() * 1000)
+      .toString()
+      .padStart(3, "0")}`;
 
     const [saleResult] = await connection.execute<ResultSetHeader>(
       `INSERT INTO sales (
@@ -284,7 +420,7 @@ export async function POST(request: Request) {
       ],
     );
 
-    // Save invoice items and deduct product stock.
+    // Save invoice lines and deduct product stock.
     for (const line of pricedLines) {
       await connection.execute<ResultSetHeader>(
         `INSERT INTO sale_lines (
@@ -317,8 +453,7 @@ export async function POST(request: Request) {
       );
 
       if (line.itemType === "PRODUCT") {
-        const stockMultiplier =
-          line.pricingUnit === "pair" ? 2 : 1;
+        const stockMultiplier = line.pricingUnit === "pair" ? 2 : 1;
 
         const piecesToDeduct = line.quantity * stockMultiplier;
 
@@ -347,19 +482,22 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (transactionStarted) {
-      await connection.rollback();
+      try {
+        await connection.rollback();
+      } catch {
+        // Preserve the original error.
+      }
     }
 
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Could not create sale.";
+    if (error instanceof SaleValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
 
     console.error("Create sale failed:", error);
 
     return NextResponse.json(
-      { error: message },
-      { status: 400 },
+      { error: "Could not create sale. Please try again." },
+      { status: 500 },
     );
   } finally {
     connection.release();

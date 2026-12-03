@@ -7,7 +7,7 @@ import ToastProvider from "@/components/toast-provider";
 import AppShell from "@/components/layout/app-shell";
 
 import "react-toastify/dist/ReactToastify.css";
-import "./globals.css";
+import "./global.css";
 
 export const metadata: Metadata = {
   title: "Mavellous Engineers | HVAC POS",

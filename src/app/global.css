@@ -6967,43 +6967,74 @@ a {
   color: #67e8f9;
 }
 
-/* Thermal receipt printing */
+/* PRINT PAGE SETUP
+   Standard invoices: US Letter (8.5 x 11 inches), 0.5 inch margins.
+   Thermal receipt styles are scoped separately below.
+*/
 @page {
-  size: auto;
-  margin: 0;
+  size: letter;
+  margin: 0.5in;
 }
 
 @media print {
+  /* Default document print typography: Times New Roman, 12pt */
   html,
   body {
-    width: 100%;
+    font-family: "Times New Roman", Times, serif !important;
+    font-size: 12pt !important;
+    line-height: 1.35 !important;
+    color: #000 !important;
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Apply 12pt Times New Roman to standard document print content */
+  body:not(:has(.tasks-receipt-area)) * {
+    font-family: "Times New Roman", Times, serif !important;
+    font-size: 12pt !important;
+  }
+
+  /* Thermal receipt printing
+     Receipt-only selectors do not hide A4/Letter invoices. */
+
+  /* Apply reset only when this page contains a thermal receipt */
+  body:has(.tasks-receipt-area) {
+    width: 100% !important;
     min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
   }
 
-  body * {
+  /* Hide page content only for thermal receipt printing */
+  body:has(.tasks-receipt-area) * {
     visibility: hidden !important;
   }
 
-  .tasks-receipt-area,
-  .tasks-receipt-area * {
+  body:has(.tasks-receipt-area) .tasks-receipt-area,
+  body:has(.tasks-receipt-area) .tasks-receipt-area * {
     visibility: visible !important;
   }
 
-  .tasks-receipt-area {
+  /* Place receipt at the top-left of the print area */
+  body:has(.tasks-receipt-area) .tasks-receipt-area {
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
     display: block !important;
     width: 100% !important;
+    max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
+    box-shadow: none !important;
   }
 
-  .tasks-receipt {
+  /* Standard 80mm thermal receipt */
+  body:has(.tasks-receipt-area) .tasks-receipt {
+    font-family: "Courier New", monospace !important;
+    font-size: 10pt !important;
     width: 80mm !important;
     max-width: 80mm !important;
     margin: 0 !important;
@@ -7013,33 +7044,46 @@ a {
     font-family: "Courier New", monospace !important;
     font-size: 10pt !important;
     line-height: 1.35 !important;
+    border: none !important;
     box-shadow: none !important;
   }
 
-  .tasks-receipt-58mm {
+  /* Narrow 58mm thermal receipt */
+  body:has(.tasks-receipt-area) .tasks-receipt-58mm {
     width: 58mm !important;
     max-width: 58mm !important;
     padding: 2mm !important;
     font-size: 9pt !important;
   }
 
-  .tasks-receipt * {
+  /* Remove dark dashboard styling from printed receipt */
+  body:has(.tasks-receipt-area) .tasks-receipt * {
+    font-family: "Courier New", monospace !important;
     color: #000 !important;
-    background: transparent !important;
+    background-color: transparent !important;
     box-shadow: none !important;
+    text-shadow: none !important;
   }
 
-  .receipt-divider {
-    background: #000 !important;
+  body:has(.tasks-receipt-area) .receipt-divider {
+    background-color: #000 !important;
+    border-color: #000 !important;
   }
 
-  .receipt-dashed,
-  .receipt-dotted {
+  body:has(.tasks-receipt-area) .receipt-dashed,
+  body:has(.tasks-receipt-area) .receipt-dotted {
     background: transparent !important;
   }
 
-  .receipt-item {
-    break-inside: avoid;
+  /* Keep each receipt item together when printing */
+  body:has(.tasks-receipt-area) .receipt-item {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body:has(.tasks-receipt-area) .tasks-receipt {
+    break-before: avoid !important;
+    page-break-before: avoid !important;
   }
 }
 

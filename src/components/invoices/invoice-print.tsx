@@ -1,4 +1,3 @@
-
 "use client";
 
 import Letterhead from "@/components/invoices/letterhead";
@@ -69,15 +68,39 @@ const formatAmount = (value: number) =>
 
 const numberWords = (value: number): string => {
   const ones = [
-    "Zero", "One", "Two", "Three", "Four", "Five", "Six",
-    "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
-    "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen",
-    "Eighteen", "Nineteen",
+    "Zero",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+    "Nineteen",
   ];
 
   const tens = [
-    "", "", "Twenty", "Thirty", "Forty",
-    "Fifty", "Sixty", "Seventy", "Eighty", "Ninety",
+    "",
+    "",
+    "Twenty",
+    "Thirty",
+    "Forty",
+    "Fifty",
+    "Sixty",
+    "Seventy",
+    "Eighty",
+    "Ninety",
   ];
 
   const convert = (num: number): string => {
@@ -141,8 +164,13 @@ export default function InvoicePrint({
     invoice.customer?.address ||
     "";
 
-  const recipientAddressLine2 =
-    invoice.recipient?.addressLine2 || "";
+  const recipientAddressLine2 = invoice.recipient?.addressLine2 || "";
+
+  const isUploadedBackground =
+    selectedBackground &&
+    !invoiceBackgrounds.some(
+      (background) => background.src === selectedBackground,
+    );
 
   return (
     <main className="invoice-page">
@@ -167,6 +195,10 @@ export default function InvoicePrint({
             className="invoice-background-select"
             aria-label="Choose invoice background"
           >
+            {isUploadedBackground && (
+              <option value={selectedBackground}>Uploaded Letterhead</option>
+            )}
+
             {invoiceBackgrounds.map((background) => (
               <option key={background.src} value={background.src}>
                 {background.name}
@@ -201,17 +233,13 @@ export default function InvoicePrint({
 
               <strong>{recipientName}</strong>
 
-              {recipientAddressLine1 && (
-                <div>{recipientAddressLine1}</div>
-              )}
+              {recipientAddressLine1 && <div>{recipientAddressLine1}</div>}
 
               {invoice.recipient?.site && (
                 <div>Site: {invoice.recipient.site}</div>
               )}
 
-              {recipientAddressLine2 && (
-                <div>{recipientAddressLine2}</div>
-              )}
+              {recipientAddressLine2 && <div>{recipientAddressLine2}</div>}
             </address>
           </div>
 
@@ -315,10 +343,13 @@ export default function InvoicePrint({
           <div className="inv-sign">
             <div className="inv-sign-box" />
             <div className="inv-sign-line" />
+
             <div className="inv-signer">
               <i>(Md. Faruq Miah)</i>
             </div>
+
             <div className="inv-signer">CEO/Managing Partner</div>
+
             <div className="inv-signer">Marvellous Engineers</div>
           </div>
         </div>
